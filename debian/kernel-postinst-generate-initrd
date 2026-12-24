@@ -75,9 +75,13 @@ if [ "$(dpkg --print-architecture)" = loong64 ]; then
 fi
 
 if [ -z "$KDUMP_MODULES" ] && test "${MODULES-most}" = most; then
-	# Keep other architectures on their original most-to-dep policy.
-	if [ "$(dpkg --print-architecture)" != loong64 ] ||
-	   [ "$(findmnt -n -o FSTYPE --mountpoint /usr 2>/dev/null)" != overlay ]; then
+	# /usr on an overlay (e.g. ostree) cannot be resolved by MODULES=dep,
+	# so select most there regardless of architecture. Other layouts keep
+	# the original default policy.
+	usr_fstype=$(findmnt -n -o FSTYPE --mountpoint /usr 2>/dev/null || true)
+	if [ "$usr_fstype" = overlay ]; then
+		KDUMP_MODULES=most
+	else
 		KDUMP_MODULES=dep
 	fi
 fi
